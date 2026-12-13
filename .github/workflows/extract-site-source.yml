@@ -1,0 +1,38 @@
+name: Extract marketing site source archive
+
+on:
+  push:
+    branches:
+      - site-source-extract-2026-12-13
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out extraction branch
+        uses: actions/checkout@v4
+        with:
+          ref: site-source-extract-2026-12-13
+      - name: Extract archived source
+        run: |
+          test -f henvalt-developer-page.zip
+          mkdir -p site-source
+          unzip -q -o henvalt-developer-page.zip -d site-source
+          test -n "$(find site-source -type f -print -quit)"
+          echo "Extracted source files:"
+          find site-source -maxdepth 4 -type f | sort | head -200
+      - name: Commit extracted source to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site-source
+          if git diff --cached --quiet; then
+            echo "No extracted source changes."
+            exit 0
+          fi
+          git commit -m "Extract marketing website source archive"
+          git push origin HEAD:site-source-extract-2026-12-13
